@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#153b2d">
+<title>Mahendranagar Eats</title>
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--green:#174b37;--green2:#236b4d;--cream:#f7f5ef;--ink:#1f2923;--muted:#69756d;--orange:#f2a34a;--line:#e7e8e1}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;background:var(--green);color:white;font-weight:650}
+button.secondary{background:#e9eee9;color:var(--green)}button.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+header{background:var(--green);color:white;padding:18px max(18px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:500}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.5px}.brand small{display:block;font-size:11px;font-weight:500;opacity:.8;letter-spacing:.4px}
+.wrap{max-width:1100px;margin:auto;padding:22px 16px 80px}.hero{background:linear-gradient(120deg,#153b2d,#347451);color:white;border-radius:22px;padding:25px;margin:8px 0 22px}
+.hero h1{font-size:clamp(26px,5vw,42px);line-height:1.08;margin:0 0 9px}.hero p{margin:0;color:#e0eee5}
+.search{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:white;margin:0 0 15px}
+.tabs,.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.tabs button{background:#e8eee8;color:var(--green)}.tabs button.active,.filters button.active{background:var(--green);color:white}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 12px}.section-head h2{font-size:20px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:17px;overflow:hidden}.photo{height:130px;background:linear-gradient(135deg,#dce8d9,#f4e5ca);display:grid;place-items:center;font-size:46px}.cardbody{padding:14px}.card h3{margin:0 0 5px;font-size:17px}.muted{color:var(--muted);font-size:13px}.price{font-weight:800;color:var(--green);margin:8px 0}.cardfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}.cardfoot button{padding:9px 12px}
+.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:17px;margin:15px 0}.hidden{display:none!important}
+input,select,textarea{width:100%;border:1px solid #dfe4dc;border-radius:11px;padding:12px;background:white;color:var(--ink);margin:5px 0 12px}
+label{font-size:13px;font-weight:700;color:#405047}#map{height:260px;border-radius:14px;border:1px solid var(--line);margin:8px 0 12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.notice{background:#fff6e7;border:1px solid #f4dfbd;color:#705021;padding:12px;border-radius:12px;font-size:13px}
+.itemrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.itemrow:last-child{border:0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:600px){header{padding:13px 15px}.wrap{padding:15px 12px 70px}.hero{padding:21px}.row{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.photo{height:100px}.cardbody{padding:10px}.card h3{font-size:15px}.cardfoot{align-items:flex-start;flex-direction:column}.cardfoot button{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🍽️ Mahendranagar Eats<small>FOOD • GROCERIES • LOCAL DELIVERY</small></div>
+  <button id="cartButton" onclick="showCart()">🛒 Cart <span id="cartCount">0</span></button>
+</header>
+<main class="wrap">
+  <section class="hero"><h1>Your neighbourhood,<br>delivered.</h1><p>Discover local food and groceries in Mahendranagar, Nepal.</p></section>
+  <input id="search" class="search" placeholder="Search food, groceries or shops…" oninput="render()">
+  <nav class="tabs">
+    <button class="active" data-tab="food" onclick="setTab('food',this)">🍔 Food</button>
+    <button data-tab="grocery" onclick="setTab('grocery',this)">🥬 Groceries</button>
+    <button data-tab="orders" onclick="setTab('orders',this)">📦 My demo orders</button>
+    <button data-tab="admin" onclick="setTab('admin',this)">⚙️ Admin</button>
+  </nav>
+  <section id="catalog">
+    <div class="filters" id="filters"></div>
+    <div class="section-head"><h2 id="catalogTitle">Popular near you</h2><span class="muted">Demo listings</span></div>
+    <div class="grid" id="products"></div>
+  </section>
+  <section id="cartView" class="hidden">
+    <div class="section-head"><h2>Your cart</h2><button class="secondary" onclick="setTab('food')">Continue shopping</button></div>
+    <div class="panel" id="cartItems"></div>
+    <div class="panel">
+      <h2>Checkout</h2>
+      <div class="row"><div><label>Your name</label><input id="customerName" placeholder="Full name"></div><div><label>Phone number</label><input id="customerPhone" placeholder="98XXXXXXXX" inputmode="tel"></div></div>
+      <label>Order type</label><select id="fulfilment" onchange="toggleDelivery()"><option value="delivery">Deliver to me</option><option value="pickup">I'll pick up from the store</option></select>
+      <div id="deliveryFields">
+        <label>Delivery address</label><textarea id="address" rows="2" placeholder="Tole, street, house or nearby landmark"></textarea>
+        <label>Choose delivery location (optional)</label>
+        <div id="map"></div>
+        <button class="secondary" type="button" onclick="useMyLocation()">📍 Use my current location</button>
+        <p class="muted" id="locationStatus">Tap the map to place a pin, or drag the marker.</p>
+      </div>
+      <label>Payment method</label><select id="payment"><option>Cash on delivery / pickup</option><option>Pay at store</option></select>
+      <label>Order instructions (optional)</label><textarea id="instructions" rows="2" placeholder="Any special instructions?"></textarea>
+      <button style="width:100%" onclick="placeOrder()">Place demo order</button>
+      <p class="muted">Demo only: no real payment or delivery request is sent.</p>
+    </div>
+  </section>
+  <section id="ordersView" class="hidden"><div class="section-head"><h2>My demo orders</h2></div><div class="panel" id="ordersList"></div></section>
+  <section id="adminView" class="hidden">
+    <div class="section-head"><h2>Store manager</h2><span class="muted">Local demo controls</span></div>
+    <div class="notice">This demo admin panel is not password-protected and saves changes only in this browser. Do not use it for real customer data.</div>
+    <div class="panel"><h3>Add a listing</h3>
+      <div class="row"><div><label>Listing name</label><input id="newName" placeholder="e.g. Chicken momo"></div><div><label>Price (NPR)</label><input id="newPrice" type="number" min="1" placeholder="180"></div></div>
+      <div class="row"><div><label>Type</label><select id="newType"><option value="food">Food</option><option value="grocery">Grocery</option></select></div><div><label>Shop / restaurant</label><input id="newShop" placeholder="e.g. Demo Cafe"></div></div>
+      <label>Emoji</label><input id="newEmoji" maxlength="4" placeholder="🍜">
+      <button onclick="addListing()">Add listing</button>
+    </div>
+    <div class="panel"><h3>Manage listings</h3><div id="manageListings"></div></div>
+    <div class="panel"><h3>All demo orders</h3><div id="adminOrders"></div></div>
+    <button class="ghost" onclick="resetDemo()">Reset sample data</button>
+  </section>
+</main>
+<footer>Mahendranagar Eats · Prototype · Made for Mahendranagar, Nepal</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const seed=[
+{id:1,type:'food',name:'Chicken Momo',shop:'Himalayan Momo House',price:180,emoji:'🥟',category:'Momo'},
+{id:2,type:'food',name:'Veg Chowmein',shop:'Town Cafe',price:150,emoji:'🍜',category:'Noodles'},
+{id:3,type:'food',name:'Chicken Burger',shop:'Street Bites',price:250,emoji:'🍔',category:'Fast food'},
+{id:4,type:'food',name:'Chicken Thali',shop:'Nepali Kitchen',price:320,emoji:'🍛',category:'Meals'},
+{id:5,type:'food',name:'French Fries',shop:'Street Bites',price:130,emoji:'🍟',category:'Fast food'},
+{id:6,type:'grocery',name:'Rice (1 kg)',shop:'Everyday Grocery',price:95,emoji:'🍚',category:'Staples'},
+{id:7,type:'grocery',name:'Fresh Eggs (6 pcs)',shop:'Everyday Grocery',price:110,emoji:'🥚',category:'Dairy & eggs'},
+{id:8,type:'grocery',name:'Milk (1 litre)',shop:'Daily Needs Store',price:100,emoji:'🥛',category:'Dairy & eggs'},
+{id:9,type:'grocery',name:'Tomatoes (1 kg)',shop:'Fresh Basket',price:80,emoji:'🍅',category:'Vegetables'},
+{id:10,type:'grocery',name:'Potatoes (1 kg)',shop:'Fresh Basket',price:60,emoji:'🥔',category:'Vegetables'}
+];
+let listings=JSON.parse(localStorage.getItem('me_listings')||'null')||seed;
+let cart=JSON.parse(localStorage.getItem('me_cart')||'{}');
+let orders=JSON.parse(localStorage.getItem('me_orders')||'[]');
+let tab='food',category='All',map=null,marker=null,coords=null;
+const save=()=>{localStorage.setItem('me_listings',JSON.stringify(listings));localStorage.setItem('me_cart',JSON.stringify(cart));localStorage.setItem('me_orders',JSON.stringify(orders))};
+function setTab(t,btn){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['catalog','cartView','ordersView','adminView'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById(t==='food'||t==='grocery'?'catalog':t==='orders'?'ordersView':'adminView').classList.remove('hidden');if(t==='food'||t==='grocery'){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));category='All';render()}if(t==='orders')renderOrders();if(t==='admin')renderAdmin()}
+function render(){if(tab!=='food'&&tab!=='grocery')return;const q=document.getElementById('search').value.toLowerCase();const items=listings.filter(x=>x.type===tab&&(category==='All'||x.category===category)&&(x.name+' '+x.shop+' '+x.category).toLowerCase().includes(q));document.getElementById('catalogTitle').textContent=tab==='food'?'Food around Mahendranagar':'Groceries around Mahendranagar';const cats=['All',...new Set(listings.filter(x=>x.type===tab).map(x=>x.category))];document.getElementById('filters').innerHTML=cats.map(c=>`<button class="${c===category?'active':''}" onclick="category=${JSON.stringify(c)};render()">${c}</button>`).join('');document.getElementById('products').innerHTML=items.map(x=>`<article class="card"><div class="photo">${x.emoji||'🛍️'}</div><div class="cardbody"><h3>${esc(x.name)}</h3><div class="muted">${esc(x.shop)}</div><div class="price">NPR ${Number(x.price).toLocaleString('en-IN')}</div><div class="cardfoot"><span class="muted">${esc(x.category)}</span><button onclick="addToCart(${x.id})">Add +</button></div></div></article>`).join('')||'<p class="muted">No matching items. Try another search.</p>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addToCart(id){cart[id]=(cart[id]||0)+1;save();updateCartCount();alert('Added to cart')}
+function updateCartCount(){document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
+function showCart(){tab='cart';document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));['catalog','ordersView','adminView'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('cartView').classList.remove('hidden');renderCart()}
+function renderCart(){const rows=Object.entries(cart).filter(([id,n])=>n>0).map(([id,n])=>({item:listings.find(x=>x.id==id),n})).filter(x=>x.item);const total=rows.reduce((s,x)=>s+x.item.price*x.n,0);document.getElementById('cartItems').innerHTML=rows.length?rows.map(x=>`<div class="itemrow"><div><b>${esc(x.item.name)}</b><div class="muted">NPR ${x.item.price} each</div></div><div><button class="secondary" onclick="changeQty(${x.item.id},-1)">−</button> ${x.n} <button class="secondary" onclick="changeQty(${x.item.id},1)">+</button></div></div>`).join('')+`<h3 style="text-align:right">Total: NPR ${total.toLocaleString('en-IN')}</h3>`:'Your cart is empty.'}
+function changeQty(id,n){cart[id]=(cart[id]||0)+n;if(cart[id]<=0)delete cart[id];save();updateCartCount();renderCart()}
+function toggleDelivery(){document.getElementById('deliveryFields').classList.toggle('hidden',document.getElementById('fulfilment').value==='pickup')}
+function initMap(){if(map||!window.L)return;map=L.map('map').setView([28.9639,80.1770],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));setTimeout(()=>map.invalidateSize(),250)}
+function setPin(lat,lng){coords={lat,lng};if(!map)initMap();if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng],{draggable:true}).addTo(map).on('dragend',e=>{const p=e.target.getLatLng();coords={lat:p.lat,lng:p.lng};document.getElementById('locationStatus').textContent=`Pinned: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`});map.setView([lat,lng],15);document.getElementById('locationStatus').textContent=`Pinned: ${lat.toFixed(5)}, ${lng.toFixed(5)}`}
+function useMyLocation(){if(!navigator.geolocation){alert('Location is not available in this browser.');return}navigator.geolocation.getCurrentPosition(p=>{setPin(p.coords.latitude,p.coords.longitude)},()=>alert('Could not access your location. You can tap the map to choose a location.'),{enableHighAccuracy:true,timeout:12000})}
+function placeOrder(){const rows=Object.entries(cart).map(([id,n])=>({item:listings.find(x=>x.id==id),quantity:n})).filter(x=>x.item);if(!rows.length)return alert('Your cart is empty.');const name=document.getElementById('customerName').value.trim(),phone=document.getElementById('customerPhone').value.trim(),mode=document.getElementById('fulfilment').value;if(!name||!phone)return alert('Please enter your name and phone number.');const address=document.getElementById('address').value.trim();if(mode==='delivery'&&!address&&!coords)return alert('Please enter a delivery address or select a map location.');const order={id:'ME'+Date.now().toString().slice(-7),name,phone,mode,address,coords,payment:document.getElementById('payment').value,instructions:document.getElementById('instructions').value,items:rows.map(x=>({name:x.item.name,shop:x.item.shop,price:x.item.price,quantity:x.quantity})),total:rows.reduce((s,x)=>s+x.item.price*x.quantity,0),status:'Received',created:new Date().toLocaleString()};orders.unshift(order);cart={};save();updateCartCount();alert('Demo order placed! Order ID: '+order.id);showCart();renderCart()}
+function renderOrders(){document.getElementById('ordersList').innerHTML=orders.length?orders.map(o=>`<div class="itemrow"><div><b>${o.id}</b><div class="muted">${esc(o.created)} · ${o.mode==='pickup'?'Pickup':'Delivery'} · ${o.items.length} item type(s)</div></div><b>NPR ${o.total}</b></div><div class="muted">Status: ${esc(o.status)}</div>`).join(''):'No demo orders yet.'}
+function addListing(){const name=document.getElementById('newName').value.trim(),price=Number(document.getElementById('newPrice').value);if(!name||!price||price<1)return alert('Enter a name and valid price.');listings.push({id:Date.now(),type:document.getElementById('newType').value,name,price,shop:document.getElementById('newShop').value.trim()||'Local store',emoji:document.getElementById('newEmoji').value||'🛍️',category:'Other'});save();renderAdmin();alert('Listing added')}
+function renderAdmin(){document.getElementById('manageListings').innerHTML=listings.map(x=>`<div class="itemrow"><div>${x.emoji} <b>${esc(x.name)}</b><div class="muted">${esc(x.shop)} · NPR ${x.price}</div></div><button class="ghost" onclick="deleteListing(${x.id})">Delete</button></div>`).join('');document.getElementById('adminOrders').innerHTML=orders.length?orders.map(o=>`<div class="itemrow"><div><b>${o.id}</b><div class="muted">${esc(o.name)} · ${esc(o.phone)} · ${o.mode}</div><div class="muted">${esc(o.address||'Pickup')} ${o.coords?'· GPS '+o.coords.lat.toFixed(5)+', '+o.coords.lng.toFixed(5):''}</div></div><select onchange="updateStatus('${o.id}',this.value)">${['Received','Preparing','Ready for pickup','Out for delivery','Completed','Cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div>`).join(''):'No orders yet.'}
+function deleteListing(id){if(confirm('Delete this listing?')){listings=listings.filter(x=>x.id!==id);delete cart[id];save();renderAdmin()}}
+function updateStatus(id,s){const o=orders.find(x=>x.id===id);if(o)o.status=s;save();renderAdmin()}
+function resetDemo(){if(confirm('Reset listings, cart and demo orders?')){listings=seed.map(x=>({...x}));cart={};orders=[];save();updateCartCount();renderAdmin();alert('Demo reset.')}}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='food'||b.dataset.tab==='grocery')document.getElementById('search').value=''}));
+const originalSetTab=setTab;setTab=function(t,b){originalSetTab(t,b);if(t==='food'||t==='grocery')document.getElementById('search').value='';if(t==='cart')showCart()};
+const origShowCart=showCart;showCart=function(){origShowCart();setTimeout(()=>{if(document.getElementById('fulfilment').value==='delivery'){initMap();if(map)map.invalidateSize()}},150)};
+updateCartCount();render();
+</script>
+</body>
+</html>
