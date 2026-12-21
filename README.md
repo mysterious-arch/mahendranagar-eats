@@ -1,13 +1,22 @@
-# Mahendranagar Eats
+# Mahendranagar Eats — backend sprint
 
-A food and grocery delivery platform for Mahendranagar, Nepal.
+This bundle connects the customer catalogue and checkout to the existing Neon database.
 
-## Planned features
-- Browse restaurants and food menus
-- Browse grocery stores and products
-- Delivery and store pickup
-- Customer checkout and order management
-- Separate customer, seller, rider, and admin interfaces
+## Included
+- `index.html` — customer app that reads products from `/api/products` and submits orders to `/api/orders`.
+- `api/products.js` — server-side product catalogue endpoint.
+- `api/orders.js` — validates and saves customers, orders, and order items to Neon in one SQL statement.
+- `package.json` — Neon serverless driver dependency.
 
-## Development
-This project is currently under development.
+## Deploy
+1. In the existing GitHub repository `mysterious-arch/mahendranagar-eats`, replace `index.html`.
+2. Add the `api` folder and both JavaScript files, preserving the folder structure.
+3. Add/replace `package.json` in the repository root.
+4. Commit to the production branch. Vercel should build automatically.
+5. Keep `DATABASE_URL` in Vercel Environment Variables only. Never put it in HTML or share it.
+
+## Notes
+- The API expects the existing Neon tables: shops, categories, products, customers, orders, order_items.
+- Demo shops, categories, and 10 sample products have already been inserted into the existing Neon database.
+- The checkout currently supports one shop per order and cash or online-payment intent (online remains pending; no payment is collected).
+- Admin/seller authentication and management APIs are not included yet. Do not use this prototype for real customer orders or sensitive data until those protections are added.
